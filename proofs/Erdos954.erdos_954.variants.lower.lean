@@ -1,31 +1,34 @@
 import FormalConjectures.ErdosProblems.«954»
 
-/-! If there were fewer than `x` solutions, each `a_j` with `1 ≤ j ≤ x` would be at most `x` by
-its defining `sInf`, so the `x` pairs `(0, j)` would already be solutions. -/
+/-
+Shorter proof following bd3e47e83a. Suppose fewer than x pairs are counted.
+For 2 ≤ j ≤ x the earlier pairs used to define aⱼ form a subset of those
+counted at x, so x qualifies in the minimum and aⱼ ≤ x. Since a₁ = 1,
+the rectangle {0} × [1, x] alone contributes x pairs, a contradiction.
+-/
+
 open Erdos954 Finset
 
 theorem OMA.solution : type_of% @Erdos954.erdos_954.variants.lower := by
   have st (k i : ℕ) (h : i ≤ k + 1) : rosenAux k i = rosen i := by
-    induction k generalizing i with
+    induction k with
     | zero => interval_cases i <;> rfl
     | succ k ih =>
       by_cases e : i = k + 2
-      · subst e; simp [rosen, rosenAux]
-      · simp [rosenAux, e, ih i (by omega)]
+      · subst i; simp [rosen, rosenAux]
+      · simp [rosenAux, e, ih (by omega)]
   intro x
   by_contra! hx
-  refine hx.not_ge (le_trans (by simp)
-    (card_le_card_of_injOn (fun j => (0, j)) (s := Icc 1 x) ?_ (by simp [Set.InjOn])))
-  intro j hj
-  simp [rosen_zero] at hj ⊢
-  refine ⟨by omega, hj.1, ?_⟩
+  refine hx.not_ge (le_trans (by simp) (card_le_card (s := {0} ×ˢ Icc 1 x) ?_))
+  rintro ⟨i, j⟩ h
+  simp at h
+  obtain ⟨⟨hj, hjx⟩, rfl⟩ := h
+  simp [rosen_zero, hj, hjx]
   rcases j with _ | _ | k
   · omega
-  · exact hj.2
-  rw [← st (k + 1) (k + 2) (by omega)]
-  simp only [rosenAux, if_pos]
+  · exact hjx
+  simp [rosen, rosenAux]
   apply Nat.sInf_le
   refine lt_of_le_of_lt (card_le_card fun p hp => ?_) hx
   simp at hp ⊢
   grind
-
